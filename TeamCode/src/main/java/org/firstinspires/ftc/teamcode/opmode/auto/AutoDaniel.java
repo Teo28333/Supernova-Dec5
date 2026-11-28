@@ -4,8 +4,6 @@ import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
-import com.qualcomm.robotcore.hardware.DcMotorEx;
-import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.subsystem.Intake_SS;
@@ -36,10 +34,7 @@ public abstract class AutoDaniel extends OpMode {
     public void init() {
         paths = new AutoPath(isMirrored());
         follower = Constants.create(hardwareMap);
-        intake = new Intake_SS(
-                hardwareMap.get(DcMotorEx.class, "intake1"),
-                hardwareMap.get(DcMotorEx.class, "intake2"),
-                hardwareMap.get(Servo.class, "gate"), telemetry);
+        intake = new Intake_SS(hardwareMap, telemetry, "intake1", "intake2", "gate");
         shooter = new Shooter_SS(hardwareMap, telemetry, "sMotor", "sServo");
         follower.setPose(paths.start);
         follower.update();

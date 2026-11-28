@@ -7,6 +7,8 @@ import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.PwmControl;
+import com.qualcomm.robotcore.hardware.ServoImplEx;
 import org.firstinspires.ftc.teamcode.subsystem.Intake_SS;
 import org.firstinspires.ftc.teamcode.subsystem.Shooter_SS;
 
@@ -14,21 +16,32 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 @TeleOp
 public class TestTeleOp extends OpMode {
+    private static final double TURRET_POSITION = 0.5;
+
     private Follower follower;
     private DcMotorEx intakeMotor;
     private Intake_SS intake_ss;
     private Shooter_SS shooter_ss;
+    private ServoImplEx turretServo;
 
     @Override
     public void init() {
         follower = Constants.create(hardwareMap);
-        intakeMotor = hardwareMap.get(DcMotorEx.class, "iMotor");
+        follower.setPose(new Pose(10.5, 10.5, Math.toRadians(90)));
+        intake_ss = new Intake_SS(hardwareMap, telemetry, "iMotor", "tMotor", "gServo");
+        shooter_ss = new Shooter_SS(hardwareMap, telemetry, "sMotor", "hServo");
+        turretServo = hardwareMap.get(ServoImplEx.class, "tServo");
+        turretServo.setPwmRange(new PwmControl.PwmRange(500, 2500));
+        lockTurret();
+    }
+
+    @Override
+    public void start() {
+        lockTurret();
     }
 
     @Override
     public void loop() {
-        telemetry.update();
-
         DrivePowers powers = ManualDrive.fieldCentric(
                 -gamepad1.left_stick_y,
                 -gamepad1.left_stick_x,
@@ -53,15 +66,23 @@ public class TestTeleOp extends OpMode {
         } else {
             intake_ss.stop();
         }
+        intake_ss.update();
 
 
-        Pose shooterPose = follower.pose();
-        shooter_ss.update(shooterPose.x(), shooterPose.y(), shooterPose.heading());
         follower.update();
+        Pose shooterPose = follower.pose();
+        lockTurret();
+        shooter_ss.update(shooterPose.x(), shooterPose.y(), shooterPose.heading());
 
         Pose robotPose = follower.pose(); // returns a Pose object
         telemetry.addData("Robot X", robotPose.x());
         telemetry.addData("Robot Y", robotPose.y());
         telemetry.addData("Robot Heading", Math.toDegrees(robotPose.heading()));
+        telemetry.update();
+    }
+
+    private void lockTurret() {
+        turretServo.setPwmEnable();
+        turretServo.setPosition(TURRET_POSITION);
     }
 }

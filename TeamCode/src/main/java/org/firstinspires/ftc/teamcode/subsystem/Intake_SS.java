@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.subsystem;
 
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
@@ -24,19 +25,21 @@ public class Intake_SS {
 
 
    //Gate Pose
-    private double closeGatePos = 1.0;
-    private double openGatePose = 0.5;
+    private double closeGatePos = 0.5;
+    private double openGatePose = 1.0;
 
     private double gatePos = closeGatePos;
 
     //constructor
-    public Intake_SS(DcMotorEx intake1, DcMotorEx intake2, Servo gate, Telemetry telemetry) {
-        this.intake1 = intake1;
-        this.intake2 = intake2;
+    public Intake_SS(HardwareMap hwm, Telemetry telemetry,
+                     String intake1Name, String intake2Name, String gateName) {
+        this.telemetry = telemetry;
+        intake1 = hwm.get(DcMotorEx.class, intake1Name);
+        intake2 = hwm.get(DcMotorEx.class, intake2Name);
+        gate = hwm.get(Servo.class, gateName);
+
         intake1.setDirection(DcMotorSimple.Direction.REVERSE);
         intake2.setDirection(DcMotorSimple.Direction.FORWARD);
-        this.gate = gate;
-        this.telemetry = telemetry;
     }
 
 
@@ -69,7 +72,7 @@ public class Intake_SS {
         isOuttaking = false;
         gatePos = closeGatePos;
         firstMotorPow = 1.0;
-        secondMotorPow = 0.5;
+        secondMotorPow = 0.8;
     }
 
     public void outtakeCMD() {
@@ -86,8 +89,8 @@ public class Intake_SS {
         isTransferring = true;
         isOuttaking = false;
         gatePos = openGatePose;
-        firstMotorPow = 1.0;
-        secondMotorPow = 1.0;
+        firstMotorPow = 0.9;
+        secondMotorPow = 0.9;
     }
 
     public void stop() {

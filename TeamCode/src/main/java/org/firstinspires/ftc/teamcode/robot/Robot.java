@@ -3,10 +3,8 @@ package org.firstinspires.ftc.teamcode.robot;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.follower.ManualDrive;
 import com.pedropathing.math.Pose;
-import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.hardware.HardwareMap;
-import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
@@ -22,12 +20,7 @@ public class Robot {
         follower = Constants.create(hardwareMap);
 
 
-        intake = new Intake_SS(
-                hardwareMap.get(DcMotorEx.class, "intake1"),
-                hardwareMap.get(DcMotorEx.class, "intake2"),
-                hardwareMap.get(Servo.class, "gate"),
-                telemetry
-        );
+        intake = new Intake_SS(hardwareMap, telemetry, "intake1", "intake2", "gate");
     }
 
 
