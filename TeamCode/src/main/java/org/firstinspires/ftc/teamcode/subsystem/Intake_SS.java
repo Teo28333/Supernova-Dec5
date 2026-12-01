@@ -6,12 +6,14 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
+import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 
 public class Intake_SS {
 
     private boolean isIntaking = false;
     private boolean isTransferring = false;
     private boolean isOuttaking = false;
+    private boolean hasStalled = false;
 
     //naming
     private final DcMotorEx intake1;
@@ -23,10 +25,14 @@ public class Intake_SS {
     private double firstMotorPow;
     private double secondMotorPow;
 
+    //Intake current
+    private double current;
+    public static double CURRENT_TRESHOLD = 2500;
+
 
    //Gate Pose
     private double closeGatePos = 0.5;
-    private double openGatePose = 1.0;
+    private double openGatePose = 0.8;
 
     private double gatePos = closeGatePos;
 
@@ -46,6 +52,7 @@ public class Intake_SS {
 
     public void read() {
         //TODO add sensor
+        current = intake2.getCurrent(CurrentUnit.MILLIAMPS);
     }
 
     public void write() {
@@ -55,6 +62,7 @@ public class Intake_SS {
     }
 
     public void telemetry() {
+        telemetry.addData("Motor current", current);
         telemetry.addData("Gate position", gatePos);
         telemetry.addData("is Intaking",isIntaking);
         telemetry.addData("is Transfering",isTransferring);
@@ -72,10 +80,18 @@ public class Intake_SS {
         isOuttaking = false;
         gatePos = closeGatePos;
         firstMotorPow = 1.0;
-        secondMotorPow = 0.8;
+        if (current > CURRENT_TRESHOLD || hasStalled) {
+            hasStalled = true;
+            secondMotorPow = 0.0;
+        } else {
+            secondMotorPow = 0.675;
+        }
+
+
     }
 
     public void outtakeCMD() {
+        hasStalled = false;
         isIntaking = false;
         isTransferring = false;
         isOuttaking = true;
@@ -85,12 +101,13 @@ public class Intake_SS {
     }
 
     public void transferCMD() {
+        hasStalled = false;
         isIntaking = false;
         isTransferring = true;
         isOuttaking = false;
         gatePos = openGatePose;
-        firstMotorPow = 0.9;
-        secondMotorPow = 0.9;
+        firstMotorPow = 1.0;
+        secondMotorPow = 1.0;
     }
 
     public void stop() {
