@@ -4,12 +4,15 @@ import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.subsystem.Intake_SS;
 import org.firstinspires.ftc.teamcode.subsystem.Shooter_SS;
 
 public abstract class AutoDaniel extends OpMode {
+
+    //cases
     private static final int START = 0;
     private static final int PICKUP_FIRST = 1;
     private static final int MOVE_TO_SHOT = 2;
@@ -17,6 +20,10 @@ public abstract class AutoDaniel extends OpMode {
     private static final int PICKUP_SECOND = 4;
     private static final int PARK_AND_SHOOT = 5;
     private static final int DONE = 6;
+    private static final int INITIAL_SHOT = 7;
+
+    //time constants
+    private static final double TRANSFER_DURATION_SECONDS = 1.0;
 
     private Follower follower;
     private Intake_SS intake;
@@ -24,6 +31,9 @@ public abstract class AutoDaniel extends OpMode {
     private AutoPath paths;
     private int pathState;
     private boolean stateStarted;
+    private boolean pathStarted;
+    private boolean parkArrivalTransfer;
+    private final ElapsedTime transferTimer = new ElapsedTime();
 
     /** Select the mirrored field side before FTC calls init(). */
     protected boolean isMirrored() {
@@ -43,22 +53,36 @@ public abstract class AutoDaniel extends OpMode {
 
     @Override
     public void start() {
-        setPathState(PICKUP_FIRST);
+        setPathState(INITIAL_SHOT);
     }
 
     private void setPathState(int newState) {
         pathState = newState;
         stateStarted = false;
+        pathStarted = false;
+        parkArrivalTransfer = false;
     }
 
     private void follow(Path path) {
         follower.follow(path);
         stateStarted = true;
+        pathStarted = true;
     }
 
 
     private void autonomousPathUpdate() {
         switch (pathState) {
+            case INITIAL_SHOT:
+                if (!stateStarted && shooter.isAtTarget()) {
+                    intake.transferCMD();
+                    transferTimer.reset();
+                    stateStarted = true;
+                } else if (stateStarted && transferTimer.seconds() >= TRANSFER_DURATION_SECONDS) {
+                    intake.stop();
+                    setPathState(PICKUP_FIRST);
+                }
+                break;
+
             case PICKUP_FIRST:
                 if (!stateStarted) {
                     intake.intakeCMD();
@@ -72,8 +96,11 @@ public abstract class AutoDaniel extends OpMode {
             case MOVE_TO_SHOT:
                 if (!stateStarted) {
                     intake.transferCMD();
+                    transferTimer.reset();
+                    stateStarted = true;
+                } else if (!pathStarted && transferTimer.seconds() >= TRANSFER_DURATION_SECONDS) {
                     follow(paths.fleur2Shot());
-                } else if (!follower.isBusy()) {
+                } else if (pathStarted && !follower.isBusy()) {
                     intake.stop();
                     setPathState(PREPARE_INTAKE);
                 }
@@ -100,10 +127,19 @@ public abstract class AutoDaniel extends OpMode {
             case PARK_AND_SHOOT:
                 if (!stateStarted) {
                     intake.transferCMD();
+                    transferTimer.reset();
+                    stateStarted = true;
+                } else if (parkArrivalTransfer) {
+                    if (transferTimer.seconds() >= TRANSFER_DURATION_SECONDS) {
+                        intake.stop();
+                        setPathState(DONE);
+                    }
+                } else if (!pathStarted && transferTimer.seconds() >= TRANSFER_DURATION_SECONDS) {
                     follow(paths.parkShoot());
-                } else if (!follower.isBusy()) {
-                    intake.stop();
-                    setPathState(DONE);
+                } else if (pathStarted && !follower.isBusy()) {
+                    intake.transferCMD();
+                    transferTimer.reset();
+                    parkArrivalTransfer = true;
                 }
                 break;
 
